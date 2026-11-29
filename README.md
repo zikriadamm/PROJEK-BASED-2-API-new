@@ -4,6 +4,19 @@ API untuk mencatat kegiatan riset lapangan dan pengeluaran perjalanan dinas di l
 
 Server dibangun memakai modul bawaan Node.js (`node:http`) tanpa framework web, dengan satu dependensi tambahan yaitu `graphql`. Data disimpan dalam file JSON di folder `data/`, sementara kurs mata uang dan cuaca diambil dari ExchangeRate-API dan Open-Meteo (otomatis beralih ke data fallback jika koneksi internet terputus atau timeout).
 
+## Tech Stack
+
+| Lapisan | Teknologi yang Dipakai |
+| :--- | :--- |
+| Runtime & Server | Node.js 20+ (`node:http`, `node:fs`, `node:path`, `node:crypto`, tanpa framework web) |
+| Gaya API | REST API (`/v1` legacy RFC 8594 & `/v2` berelasi) dan GraphQL (`graphql` `^16.15.0`) |
+| Penyimpanan | File JSON lokal (`data/*.json`) dengan penulisan atomik & lock per-file |
+| Keamanan | API Key (`x-api-key`), hash password `scrypt`, token HMAC-SHA256 (`HS256`), RBAC (`admin`, `mahasiswa`) |
+| Public API Eksternal | ExchangeRate-API (konversi kurs ke IDR) dan Open-Meteo (cuaca lokasi) dengan cache 5 menit & fallback offline |
+| Web Dashboard | HTML5, CSS3, Vanilla JavaScript (`public/`), GSAP `3.12.7` (CDN), Google Fonts (`Plus Jakarta Sans`, `Instrument Serif`) |
+| Client CLI | Node.js `readline/promises` & `fetch` bawaan (`client.js`) |
+| Dokumentasi & Testing | OpenAPI 3.0.3 (`openapi.yaml`), Postman Collection Runner (`postman/`), `node --test` (43 test case) |
+
 ## Prasyarat
 
 - Node.js versi 20 atau lebih baru (diuji pada Node.js v24)
@@ -179,7 +192,7 @@ Buka `openapi.yaml` di https://editor.swagger.io/ atau gunakan URL mentah dari r
 npm test
 ```
 
-Perintah ini menjalankan seluruh suite pengujian bawaan `node --test` (40 test case mencakup autentikasi, RBAC, Public API fallback, REST v1, REST v2, GraphQL, Web Dashboard, OpenAPI, Postman, dan CLI).
+Perintah ini menjalankan seluruh suite pengujian bawaan `node --test` (43 test case mencakup autentikasi, RBAC, Public API fallback, REST v1, REST v2, konkurensi simpan JSON, GraphQL, Web Dashboard, OpenAPI, Postman, dan CLI).
 
 ## Struktur Proyek
 
