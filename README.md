@@ -74,14 +74,13 @@ curl -X POST http://localhost:3000/v2/auth/login \
   -d "{\"username\":\"admin\",\"password\":\"admin123\"}"
 ```
 
-Salin nilai `data.token` dari respons untuk langkah berikutnya.
+Salin nilai `token` dari respons untuk endpoint yang membutuhkan autentikasi (`POST`, `PUT`, `DELETE`, dan mutation GraphQL).
 
 ### 2. Melihat daftar kegiatan riset
 
 ```bash
 curl http://localhost:3000/v2/activities \
-  -H "x-api-key: ganti-dengan-api-key-anda" \
-  -H "Authorization: Bearer <TOKEN>"
+  -H "x-api-key: ganti-dengan-api-key-anda"
 ```
 
 Setiap kegiatan sudah dilengkapi ringkasan keuangan dan prakiraan cuaca dari Open-Meteo.
@@ -106,9 +105,10 @@ Jika `currency` diisi mata uang asing (`USD`, `JPY`, `EUR`, `SGD`, `MYR`, `GBP`,
 curl -X POST http://localhost:3000/graphql \
   -H "Content-Type: application/json" \
   -H "x-api-key: ganti-dengan-api-key-anda" \
-  -H "Authorization: Bearer <TOKEN>" \
   -d "{\"query\":\"{ activities { id title location currentWeather { condition temperature } expenses { id title cost { formattedIDR } } } }\"}"
 ```
+
+*(Untuk mutation seperti `createExpense` atau `deleteExpense`, tambahkan header `Authorization: Bearer <TOKEN>`.)*
 
 ### 5. Mengecek endpoint legacy v1
 
@@ -129,14 +129,14 @@ Endpoint `/v1` hanya menerima `GET` dan menyertakan header `Deprecation`, `Sunse
 | `POST` | `/v2/auth/login` | API Key | Login dan menghasilkan token Bearer |
 | `POST` | `/v2/auth/logout` | API Key + Token | Mencabut token aktif |
 | `GET` | `/v2/auth/me` | API Key + Token | Menampilkan profil pengguna aktif |
-| `GET` | `/v2/activities` | API Key + Token | Daftar kegiatan (mendukung filter `?status=ACTIVE`) |
-| `GET` | `/v2/activities/:id` | API Key + Token | Detail kegiatan beserta pengeluaran terkait |
+| `GET` | `/v2/activities` | API Key | Daftar kegiatan (mendukung filter `?status=ACTIVE`) |
+| `GET` | `/v2/activities/:id` | API Key | Detail kegiatan beserta pengeluaran terkait |
 | `POST` | `/v2/activities` | `admin` | Membuat kegiatan baru |
 | `PUT` | `/v2/activities/:id` | `admin` | Memperbarui data kegiatan |
 | `DELETE` | `/v2/activities/:id` | `admin` | Menghapus kegiatan (`409` jika masih memiliki pengeluaran) |
-| `GET` | `/v2/expenses` | API Key + Token | Daftar pengeluaran (mendukung `?activityId=`) |
-| `GET` | `/v2/expenses/summary` | API Key + Token | Ringkasan anggaran, rekap kategori, dan cuaca Untad |
-| `GET` | `/v2/expenses/:id` | API Key + Token | Detail satu pengeluaran |
+| `GET` | `/v2/expenses` | API Key | Daftar pengeluaran (mendukung `?activityId=`) |
+| `GET` | `/v2/expenses/summary` | API Key | Ringkasan anggaran, rekap kategori, dan cuaca Untad |
+| `GET` | `/v2/expenses/:id` | API Key | Detail satu pengeluaran |
 | `POST` | `/v2/expenses` | `admin`, `mahasiswa` | Menambah pengeluaran (wajib `activityId`) |
 | `PUT` | `/v2/expenses/:id` | `admin`, `mahasiswa` | Memperbarui pengeluaran |
 | `DELETE` | `/v2/expenses/:id` | `admin` | Menghapus pengeluaran |

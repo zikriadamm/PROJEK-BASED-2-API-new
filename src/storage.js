@@ -46,6 +46,19 @@ function writeJSON(filePath, data) {
   return withFileLock(filePath, () => writeJSONUnlocked(filePath, data));
 }
 
+function updateJSON(filePath, mutator, defaultValue = []) {
+  return withFileLock(filePath, async () => {
+    const items = await readJSONUnlocked(filePath, defaultValue);
+    const outcome = await mutator(items);
+    if (outcome && outcome.commit === false) {
+      return outcome;
+    }
+    const nextData = outcome && outcome.data !== undefined ? outcome.data : items;
+    await writeJSONUnlocked(filePath, nextData);
+    return outcome;
+  });
+}
+
 function nextId(items) {
   if (!Array.isArray(items) || items.length === 0) return 1;
   return items.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
@@ -54,8 +67,10 @@ function nextId(items) {
 module.exports = {
   getActivities: () => readJSON(config.FILES.ACTIVITIES, []),
   saveActivities: (data) => writeJSON(config.FILES.ACTIVITIES, data),
+  updateActivities: (mutator) => updateJSON(config.FILES.ACTIVITIES, mutator, []),
   getExpenses: () => readJSON(config.FILES.EXPENSES, []),
   saveExpenses: (data) => writeJSON(config.FILES.EXPENSES, data),
+  updateExpenses: (mutator) => updateJSON(config.FILES.EXPENSES, mutator, []),
   getUsers: () => readJSON(config.FILES.USERS, []),
   saveUsers: (data) => writeJSON(config.FILES.USERS, data),
   nextId

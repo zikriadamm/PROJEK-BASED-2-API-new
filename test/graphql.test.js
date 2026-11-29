@@ -160,4 +160,14 @@ describe('Issue #5 — Integration Test POST /graphql', () => {
     assert.equal(adminDel.status, 200);
     assert.equal(adminDel.body.data.deleteExpense.id, createdId);
   });
+
+  it('menolak token Bearer invalid/kedaluwarsa pada POST /graphql dengan 401', async () => {
+    const expiredToken = security.generateToken(
+      { id: 1, username: 'admin', role: 'admin', fullName: 'Admin', identifier: 'ADMIN' },
+      -10
+    );
+    const res = await gql(`query { activities { id } }`, null, expiredToken);
+    assert.equal(res.status, 401);
+    assert.equal(res.body.sukses, false);
+  });
 });

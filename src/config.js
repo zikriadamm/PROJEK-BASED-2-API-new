@@ -21,17 +21,26 @@ if (fs.existsSync(envPath)) {
   });
 }
 
-if (!process.env.API_KEY || !process.env.JWT_SECRET) {
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const hasApiKey = Boolean(process.env.API_KEY);
+const hasJwtSecret = Boolean(process.env.JWT_SECRET);
+
+if (!hasApiKey || !hasJwtSecret) {
+  if (NODE_ENV === 'production') {
+    throw new Error(
+      '[Config Error] API_KEY dan JWT_SECRET wajib diatur di environment saat NODE_ENV=production.'
+    );
+  }
   console.warn(
-    '[Config Warning] API_KEY atau JWT_SECRET belum diatur di file .env. Salin .env.example menjadi .env sebelum produksi/demo.'
+    '[Config Warning] API_KEY atau JWT_SECRET belum diatur di file .env. Memakai default template .env.example (hanya untuk development).'
   );
 }
 
 module.exports = {
   PORT: parseInt(process.env.PORT, 10) || 3000,
-  API_KEY: process.env.API_KEY || 'dev-only-set-api-key-in-env',
-  JWT_SECRET: process.env.JWT_SECRET || 'dev-only-set-jwt-secret-in-env',
-  NODE_ENV: process.env.NODE_ENV || 'development',
+  API_KEY: process.env.API_KEY || 'ganti-dengan-api-key-anda',
+  JWT_SECRET: process.env.JWT_SECRET || 'ganti-dengan-rahasia-jwt-minimal-32-karakter',
+  NODE_ENV,
   DATA_DIR: path.join(__dirname, '..', 'data'),
   FILES: {
     ACTIVITIES: path.join(__dirname, '..', 'data', 'activities.json'),

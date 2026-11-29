@@ -48,11 +48,13 @@ function buildApiOverview() {
     namaSistem: 'Untad Field Research & Travel Expense API (Sub-CPMK 5)',
     status: 'ONLINE',
     kelompok: 'Kelompok 2 TIC - S1 Teknik Informatika, Fakultas Teknik Universitas Tadulako',
+    repositori: 'https://github.com/zikriadamm/PROJEK-BASED-2-API-new',
+    rilis: ['v2.0.0'],
     anggota: [
-      { nama: 'Muhammad Zikri Adam', stambuk: 'F5512530117', branches: ['feat/issue-1-security-auth', 'feat/issue-5-graphql', 'feat/issue-6-web-dashboard', 'style/web-dashboard-v15'] },
-      { nama: 'Lidiya', stambuk: 'F5512530118', branches: ['feat/issue-4-rest-v2'] },
-      { nama: 'Tabita Creaselia Belicia Theona', stambuk: 'F5512520086', branches: ['feat/public-apis-v1'] },
-      { nama: 'Trista Sheryl Lambei', stambuk: 'F5512530106', branches: ['feat/issue-7-docs-cli', 'feat/issue-8-postman'] }
+      { nama: 'Muhammad Zikri Adam', stambuk: 'F5512530117', peran: 'Security & Auth, GraphQL, Web Dashboard' },
+      { nama: 'Lidiya', stambuk: 'F5512530118', peran: 'REST API v2 Berelasi' },
+      { nama: 'Tabita Creaselia Belicia Theona', stambuk: 'F5512520086', peran: 'Integrasi 2 Public API & REST v1 Sunset' },
+      { nama: 'Trista Sheryl Lambei', stambuk: 'F5512530106', peran: 'OpenAPI 3.0.3, Client CLI, Postman Runner' }
     ],
     statusModul: {
       ...moduleStatus,
@@ -184,9 +186,10 @@ const server = http.createServer(async (req, res) => {
       let userContext = null;
       if (tokenStr) {
         const verifyRes = modules.security.verifyToken(tokenStr);
-        if (verifyRes.valid) {
-          userContext = verifyRes.user;
+        if (!verifyRes.valid) {
+          return kirimError(res, 401, verifyRes.error || 'Token autentikasi tidak valid atau telah kedaluwarsa.');
         }
+        userContext = verifyRes.user;
       }
 
       const gqlResult = await modules.graphqlSchema.executeGraphQL(

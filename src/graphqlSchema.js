@@ -188,9 +188,8 @@ const rootValue = {
       throw new Error(`400: ${validationErr}`);
     }
 
-    const [activities, expenses, rateInfo] = await Promise.all([
+    const [activities, rateInfo] = await Promise.all([
       storage.getActivities(),
-      storage.getExpenses(),
       getPublicApis().getLiveRates()
     ]);
 
@@ -198,21 +197,23 @@ const rootValue = {
       throw new Error(`404: Kegiatan riset dengan activityId ${input.activityId} tidak ditemukan.`);
     }
 
-    const newExpense = {
-      id: storage.nextId(expenses),
-      activityId: input.activityId,
-      title: input.title.trim(),
-      category: input.category.toLowerCase().trim(),
-      amount: Number(input.amount),
-      currency: input.currency.toUpperCase().trim(),
-      date: input.date,
-      notes: input.notes ? input.notes.trim() : '',
-      submittedBy: `${context.user.fullName} (${context.user.identifier || context.user.username})`
-    };
+    const { result: newExpense, snapshot } = await storage.updateExpenses((expenses) => {
+      const item = {
+        id: storage.nextId(expenses),
+        activityId: input.activityId,
+        title: input.title.trim(),
+        category: input.category.toLowerCase().trim(),
+        amount: Number(input.amount),
+        currency: input.currency.toUpperCase().trim(),
+        date: input.date,
+        notes: input.notes ? input.notes.trim() : '',
+        submittedBy: `${context.user.fullName} (${context.user.identifier || context.user.username})`
+      };
+      expenses.push(item);
+      return { result: item, snapshot: [...expenses] };
+    });
 
-    expenses.push(newExpense);
-    await storage.saveExpenses(expenses);
-    return formatExpense(newExpense, activities, expenses, rateInfo.rates);
+    return formatExpense(newExpense, activities, snapshot, rateInfo.rates);
   },
 
   async deleteExpense({ id }, context) {
@@ -223,20 +224,23 @@ const rootValue = {
       throw new Error('403: Akses ditolak. Hanya role admin yang boleh menghapus pengeluaran.');
     }
 
-    const [activities, expenses, rateInfo] = await Promise.all([
+    const [activities, rateInfo] = await Promise.all([
       storage.getActivities(),
-      storage.getExpenses(),
       getPublicApis().getLiveRates()
     ]);
 
-    const idx = expenses.findIndex((e) => e.id === id);
-    if (idx === -1) {
+    const outcome = await storage.updateExpenses((expenses) => {
+      const idx = expenses.findIndex((e) => e.id === id);
+      if (idx === -1) return { commit: false, notFound: true };
+      const [removed] = expenses.splice(idx, 1);
+      return { result: removed, snapshot: [...expenses] };
+    });
+
+    if (outcome.notFound) {
       throw new Error(`404: Pengeluaran dengan id ${id} tidak ditemukan.`);
     }
 
-    const [removed] = expenses.splice(idx, 1);
-    await storage.saveExpenses(expenses);
-    return formatExpense(removed, activities, expenses, rateInfo.rates);
+    return formatExpense(outcome.result, activities, outcome.snapshot, rateInfo.rates);
   }
 };
 
