@@ -1,6 +1,6 @@
 # Untad Field Research & Travel Expense API
 
-API untuk mencatat kegiatan riset lapangan dan pengeluaran perjalanan dinas di lingkungan Fakultas Teknik Universitas Tadulako. Proyek ini dibuat oleh Kelompok 2 TIC sebagai Proyek Akhir Rekayasa API (Sub-CPMK 5).
+API untuk mencatat kegiatan riset lapangan dan pengeluaran perjalanan dinas di lingkungan Fakultas Teknik Universitas Tadulako.
 
 Server dibangun memakai modul bawaan Node.js (`node:http`) tanpa framework web, dengan satu dependensi tambahan yaitu `graphql`. Data disimpan dalam file JSON di folder `data/`, sementara kurs mata uang dan cuaca diambil dari ExchangeRate-API dan Open-Meteo (otomatis beralih ke data fallback jika koneksi internet terputus atau timeout).
 
