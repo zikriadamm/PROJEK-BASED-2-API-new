@@ -346,4 +346,51 @@ describe('Issue #4 — Integration Test REST API v2 Berelasi (src/v2Router.js)',
     assert.ok(body.cuacaAcuanUntad);
     assert.ok(body.sumberKurs);
   });
+
+  it('menolak ID <= 0 pada /v2/activities/:id dan /v2/expenses/:id dengan 400', async () => {
+    const resAct = await fetch(`${baseUrl}/v2/activities/0`, {
+      headers: { 'x-api-key': config.API_KEY }
+    });
+    assert.equal(resAct.status, 400);
+
+    const resExp = await fetch(`${baseUrl}/v2/expenses/-5`, {
+      headers: { 'x-api-key': config.API_KEY }
+    });
+    assert.equal(resExp.status, 400);
+  });
+
+  it('menyimpan 2 request POST /v2/expenses konkuren tanpa saling menimpa', async () => {
+    const mkReq = (title) =>
+      fetch(`${baseUrl}/v2/expenses`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': config.API_KEY,
+          Authorization: `Bearer ${mhsToken}`
+        },
+        body: JSON.stringify({
+          activityId: 2,
+          title,
+          category: 'transportasi',
+          amount: 100000,
+          currency: 'IDR',
+          date: '2026-11-29'
+        })
+      });
+
+    const [r1, r2] = await Promise.all([mkReq('Konkuren A'), mkReq('Konkuren B')]);
+    assert.equal(r1.status, 201);
+    assert.equal(r2.status, 201);
+    const b1 = await r1.json();
+    const b2 = await r2.json();
+    assert.notEqual(b1.data.id, b2.data.id);
+
+    const listRes = await fetch(`${baseUrl}/v2/expenses`, {
+      headers: { 'x-api-key': config.API_KEY }
+    });
+    const listBody = await listRes.json();
+    const ids = listBody.data.map((e) => e.id);
+    assert.ok(ids.includes(b1.data.id));
+    assert.ok(ids.includes(b2.data.id));
+  });
 });

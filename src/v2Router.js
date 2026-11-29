@@ -105,26 +105,25 @@ async function handleV2Router(req, res, pathname, method, query) {
         const validationError = validasiActivityV2(body, false);
         if (validationError) return kirimError(res, 400, validationError);
 
-        const activities = await storage.getActivities();
-        const id = storage.nextId(activities);
+        const { result: newActivity } = await storage.updateActivities((activities) => {
+          const item = {
+            id: storage.nextId(activities),
+            title: body.title.trim(),
+            location: body.location.trim(),
+            latitude: body.latitude ?? -0.836,
+            longitude: body.longitude ?? 119.893,
+            unit: body.unit || 'Fakultas Teknik Untad',
+            leadResearcher: body.leadResearcher || (auth.user?.fullName || 'Peneliti FT Untad'),
+            budgetLimitIDR: body.budgetLimitIDR,
+            startDate: body.startDate || new Date().toISOString().slice(0, 10),
+            endDate: body.endDate || new Date().toISOString().slice(0, 10),
+            status: (body.status || 'PLANNED').toUpperCase(),
+            description: body.description || ''
+          };
+          activities.push(item);
+          return { result: item };
+        });
 
-        const newActivity = {
-          id,
-          title: body.title.trim(),
-          location: body.location.trim(),
-          latitude: body.latitude ?? -0.836,
-          longitude: body.longitude ?? 119.893,
-          unit: body.unit || 'Fakultas Teknik Untad',
-          leadResearcher: body.leadResearcher || (auth.user?.fullName || 'Peneliti FT Untad'),
-          budgetLimitIDR: body.budgetLimitIDR,
-          startDate: body.startDate || new Date().toISOString().slice(0, 10),
-          endDate: body.endDate || new Date().toISOString().slice(0, 10),
-          status: (body.status || 'PLANNED').toUpperCase(),
-          description: body.description || ''
-        };
-
-        activities.push(newActivity);
-        await storage.saveActivities(activities);
         return kirimJSON(res, 201, {
           sukses: true,
           pesan: 'Kegiatan riset berhasil dibuat.',
@@ -138,8 +137,8 @@ async function handleV2Router(req, res, pathname, method, query) {
     // GET, PUT, DELETE /v2/activities/:id
     if (parts.length === 3) {
       const id = Number(parts[2]);
-      if (Number.isNaN(id) || !Number.isInteger(id)) {
-        return kirimError(res, 400, 'ID kegiatan harus berupa bilangan bulat valid.');
+      if (!Number.isInteger(id) || id <= 0) {
+        return kirimError(res, 400, 'ID kegiatan harus berupa bilangan bulat positif valid.');
       }
 
       if (method === 'GET') {
@@ -180,36 +179,39 @@ async function handleV2Router(req, res, pathname, method, query) {
         const auth = getSecurity().requireAuth(req, ['admin']);
         if (!auth.ok) return kirimError(res, auth.status, auth.error);
 
-        const activities = await storage.getActivities();
-        const index = activities.findIndex((a) => a.id === id);
-        if (index === -1) {
-          return kirimError(res, 404, `Kegiatan riset dengan ID ${id} tidak ditemukan.`);
-        }
-
         const body = await bacaBody(req);
         const validationError = validasiActivityV2(body, true);
         if (validationError) return kirimError(res, 400, validationError);
 
-        activities[index] = {
-          ...activities[index],
-          ...(body.title !== undefined ? { title: body.title.trim() } : {}),
-          ...(body.location !== undefined ? { location: body.location.trim() } : {}),
-          ...(body.latitude !== undefined ? { latitude: body.latitude } : {}),
-          ...(body.longitude !== undefined ? { longitude: body.longitude } : {}),
-          ...(body.unit !== undefined ? { unit: body.unit } : {}),
-          ...(body.leadResearcher !== undefined ? { leadResearcher: body.leadResearcher } : {}),
-          ...(body.budgetLimitIDR !== undefined ? { budgetLimitIDR: body.budgetLimitIDR } : {}),
-          ...(body.startDate !== undefined ? { startDate: body.startDate } : {}),
-          ...(body.endDate !== undefined ? { endDate: body.endDate } : {}),
-          ...(body.status !== undefined ? { status: body.status.toUpperCase() } : {}),
-          ...(body.description !== undefined ? { description: body.description } : {})
-        };
+        const outcome = await storage.updateActivities((activities) => {
+          const index = activities.findIndex((a) => a.id === id);
+          if (index === -1) return { commit: false, notFound: true };
 
-        await storage.saveActivities(activities);
+          activities[index] = {
+            ...activities[index],
+            ...(body.title !== undefined ? { title: body.title.trim() } : {}),
+            ...(body.location !== undefined ? { location: body.location.trim() } : {}),
+            ...(body.latitude !== undefined ? { latitude: body.latitude } : {}),
+            ...(body.longitude !== undefined ? { longitude: body.longitude } : {}),
+            ...(body.unit !== undefined ? { unit: body.unit } : {}),
+            ...(body.leadResearcher !== undefined ? { leadResearcher: body.leadResearcher } : {}),
+            ...(body.budgetLimitIDR !== undefined ? { budgetLimitIDR: body.budgetLimitIDR } : {}),
+            ...(body.startDate !== undefined ? { startDate: body.startDate } : {}),
+            ...(body.endDate !== undefined ? { endDate: body.endDate } : {}),
+            ...(body.status !== undefined ? { status: body.status.toUpperCase() } : {}),
+            ...(body.description !== undefined ? { description: body.description } : {})
+          };
+          return { result: activities[index] };
+        });
+
+        if (outcome.notFound) {
+          return kirimError(res, 404, `Kegiatan riset dengan ID ${id} tidak ditemukan.`);
+        }
+
         return kirimJSON(res, 200, {
           sukses: true,
           pesan: 'Kegiatan riset berhasil diperbarui.',
-          data: activities[index]
+          data: outcome.result
         });
       }
 
@@ -217,29 +219,36 @@ async function handleV2Router(req, res, pathname, method, query) {
         const auth = getSecurity().requireAuth(req, ['admin']);
         if (!auth.ok) return kirimError(res, auth.status, auth.error);
 
-        const activities = await storage.getActivities();
-        const index = activities.findIndex((a) => a.id === id);
-        if (index === -1) {
+        const outcome = await storage.updateActivities(async (activities) => {
+          const index = activities.findIndex((a) => a.id === id);
+          if (index === -1) return { commit: false, notFound: true };
+
+          const expenses = await storage.getExpenses();
+          const relatedExpenses = expenses.filter((e) => e.activityId === id);
+          if (relatedExpenses.length > 0) {
+            return { commit: false, conflictCount: relatedExpenses.length };
+          }
+
+          const [deleted] = activities.splice(index, 1);
+          return { result: deleted };
+        });
+
+        if (outcome.notFound) {
           return kirimError(res, 404, `Kegiatan riset dengan ID ${id} tidak ditemukan.`);
         }
-
-        const expenses = await storage.getExpenses();
-        const relatedExpenses = expenses.filter((e) => e.activityId === id);
-        if (relatedExpenses.length > 0) {
+        if (outcome.conflictCount) {
           return kirimError(
             res,
             409,
-            `Kegiatan tidak dapat dihapus karena masih memiliki ${relatedExpenses.length} catatan pengeluaran terkait. Hapus pengeluaran terlebih dahulu.`,
-            { relatedExpenseCount: relatedExpenses.length }
+            `Kegiatan tidak dapat dihapus karena masih memiliki ${outcome.conflictCount} catatan pengeluaran terkait. Hapus pengeluaran terlebih dahulu.`,
+            { relatedExpenseCount: outcome.conflictCount }
           );
         }
 
-        const [deleted] = activities.splice(index, 1);
-        await storage.saveActivities(activities);
         return kirimJSON(res, 200, {
           sukses: true,
           pesan: 'Kegiatan riset berhasil dihapus.',
-          data: deleted
+          data: outcome.result
         });
       }
 
@@ -376,9 +385,8 @@ async function handleV2Router(req, res, pathname, method, query) {
         const validationError = validasiExpenseV2(body, false);
         if (validationError) return kirimError(res, 400, validationError);
 
-        const [activities, expenses, ratesRes] = await Promise.all([
+        const [activities, ratesRes] = await Promise.all([
           storage.getActivities(),
-          storage.getExpenses(),
           getPublicApis().getLiveRates()
         ]);
         const rates = ratesRes?.rates || ratesRes;
@@ -391,25 +399,26 @@ async function handleV2Router(req, res, pathname, method, query) {
           );
         }
 
-        const id = storage.nextId(expenses);
         const submittedBy = auth.user
           ? `${auth.user.fullName} (${auth.user.identifier || auth.user.username})`
           : 'Mahasiswa FT Untad';
 
-        const newExpense = {
-          id,
-          activityId: body.activityId,
-          title: body.title.trim(),
-          category: body.category.toLowerCase(),
-          amount: body.amount,
-          currency: body.currency.toUpperCase(),
-          date: body.date,
-          notes: body.notes || '',
-          submittedBy
-        };
+        const { result: newExpense } = await storage.updateExpenses((expenses) => {
+          const item = {
+            id: storage.nextId(expenses),
+            activityId: body.activityId,
+            title: body.title.trim(),
+            category: body.category.toLowerCase(),
+            amount: body.amount,
+            currency: body.currency.toUpperCase(),
+            date: body.date,
+            notes: body.notes || '',
+            submittedBy
+          };
+          expenses.push(item);
+          return { result: item };
+        });
 
-        expenses.push(newExpense);
-        await storage.saveExpenses(expenses);
         return kirimJSON(res, 201, {
           sukses: true,
           pesan: 'Pengeluaran riset berhasil ditambahkan.',
@@ -423,8 +432,8 @@ async function handleV2Router(req, res, pathname, method, query) {
     // GET, PUT, DELETE /v2/expenses/:id
     if (parts.length === 3 && parts[2] !== 'summary') {
       const id = Number(parts[2]);
-      if (Number.isNaN(id) || !Number.isInteger(id)) {
-        return kirimError(res, 400, 'ID pengeluaran harus berupa bilangan bulat valid.');
+      if (!Number.isInteger(id) || id <= 0) {
+        return kirimError(res, 400, 'ID pengeluaran harus berupa bilangan bulat positif valid.');
       }
 
       if (method === 'GET') {
@@ -450,20 +459,15 @@ async function handleV2Router(req, res, pathname, method, query) {
         const auth = getSecurity().requireAuth(req, ['admin', 'mahasiswa']);
         if (!auth.ok) return kirimError(res, auth.status, auth.error);
 
-        const [activities, expenses, ratesRes] = await Promise.all([
-          storage.getActivities(),
-          storage.getExpenses(),
-          getPublicApis().getLiveRates()
-        ]);
-        const rates = ratesRes?.rates || ratesRes;
-        const index = expenses.findIndex((e) => e.id === id);
-        if (index === -1) {
-          return kirimError(res, 404, `Pengeluaran dengan ID ${id} tidak ditemukan.`);
-        }
-
         const body = await bacaBody(req);
         const validationError = validasiExpenseV2(body, true);
         if (validationError) return kirimError(res, 400, validationError);
+
+        const [activities, ratesRes] = await Promise.all([
+          storage.getActivities(),
+          getPublicApis().getLiveRates()
+        ]);
+        const rates = ratesRes?.rates || ratesRes;
 
         if (body.activityId !== undefined) {
           const act = activities.find((a) => a.id === body.activityId);
@@ -476,22 +480,31 @@ async function handleV2Router(req, res, pathname, method, query) {
           }
         }
 
-        expenses[index] = {
-          ...expenses[index],
-          ...(body.activityId !== undefined ? { activityId: body.activityId } : {}),
-          ...(body.title !== undefined ? { title: body.title.trim() } : {}),
-          ...(body.category !== undefined ? { category: body.category.toLowerCase() } : {}),
-          ...(body.amount !== undefined ? { amount: body.amount } : {}),
-          ...(body.currency !== undefined ? { currency: body.currency.toUpperCase() } : {}),
-          ...(body.date !== undefined ? { date: body.date } : {}),
-          ...(body.notes !== undefined ? { notes: body.notes } : {})
-        };
+        const outcome = await storage.updateExpenses((expenses) => {
+          const index = expenses.findIndex((e) => e.id === id);
+          if (index === -1) return { commit: false, notFound: true };
 
-        await storage.saveExpenses(expenses);
+          expenses[index] = {
+            ...expenses[index],
+            ...(body.activityId !== undefined ? { activityId: body.activityId } : {}),
+            ...(body.title !== undefined ? { title: body.title.trim() } : {}),
+            ...(body.category !== undefined ? { category: body.category.toLowerCase() } : {}),
+            ...(body.amount !== undefined ? { amount: body.amount } : {}),
+            ...(body.currency !== undefined ? { currency: body.currency.toUpperCase() } : {}),
+            ...(body.date !== undefined ? { date: body.date } : {}),
+            ...(body.notes !== undefined ? { notes: body.notes } : {})
+          };
+          return { result: expenses[index] };
+        });
+
+        if (outcome.notFound) {
+          return kirimError(res, 404, `Pengeluaran dengan ID ${id} tidak ditemukan.`);
+        }
+
         return kirimJSON(res, 200, {
           sukses: true,
           pesan: 'Pengeluaran berhasil diperbarui.',
-          data: enrichExpense(expenses[index], activities, rates)
+          data: enrichExpense(outcome.result, activities, rates)
         });
       }
 
@@ -499,18 +512,21 @@ async function handleV2Router(req, res, pathname, method, query) {
         const auth = getSecurity().requireAuth(req, ['admin']);
         if (!auth.ok) return kirimError(res, auth.status, auth.error);
 
-        const expenses = await storage.getExpenses();
-        const index = expenses.findIndex((e) => e.id === id);
-        if (index === -1) {
+        const outcome = await storage.updateExpenses((expenses) => {
+          const index = expenses.findIndex((e) => e.id === id);
+          if (index === -1) return { commit: false, notFound: true };
+          const [deleted] = expenses.splice(index, 1);
+          return { result: deleted };
+        });
+
+        if (outcome.notFound) {
           return kirimError(res, 404, `Pengeluaran dengan ID ${id} tidak ditemukan.`);
         }
 
-        const [deleted] = expenses.splice(index, 1);
-        await storage.saveExpenses(expenses);
         return kirimJSON(res, 200, {
           sukses: true,
           pesan: 'Pengeluaran berhasil dihapus.',
-          data: deleted
+          data: outcome.result
         });
       }
 
