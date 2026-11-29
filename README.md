@@ -42,17 +42,33 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Jalankan server:
+### Menjalankan Backend (API Server)
+
+Backend dan file statis frontend dilayani oleh satu server Node.js (`server.js`), jadi tidak perlu menjalankan server terpisah atau langkah build.
 
 ```bash
 npm start
 ```
 
-Server aktif di `http://localhost:3000`. Kamu bisa membuka:
+Saat terminal menampilkan `[Server Aktif] http://localhost:3000` dengan seluruh modul berstatus `ACTIVE`, backend sudah siap menerima request:
 
-- `http://localhost:3000/` untuk Web Dashboard
-- `http://localhost:3000/api` untuk mengecek status server dan modul
-- `http://localhost:3000/openapi.yaml` untuk mengambil file spesifikasi OpenAPI 3.0.3
+- `http://localhost:3000/api` untuk mengecek status server dan modul aktif
+- `http://localhost:3000/v2/*` dan `/v1/*` untuk endpoint REST API
+- `http://localhost:3000/graphql` untuk endpoint GraphQL
+- `http://localhost:3000/openapi.yaml` untuk file spesifikasi OpenAPI 3.0.3
+
+Jika ingin mencoba API lewat terminal, buka terminal kedua lalu jalankan `npm run client`.
+
+### Menjalankan Frontend (Web Dashboard)
+
+Frontend (`public/index.html`, `public/style.css`, `public/app.js`) otomatis aktif begitu backend dijalankan lewat `npm start`.
+
+1. Pastikan `npm start` masih berjalan di terminal.
+2. Buka `http://localhost:3000/` di browser.
+3. Masukkan nilai `API_KEY` yang sesuai dengan file `.env` pada kolom `x-api-key` di pojok kanan atas (default template: `ganti-dengan-api-key-anda`), lalu tekan Enter.
+4. Buka menu **Keamanan** di sidebar dan login memakai akun `admin` (`admin123`) atau `mahasiswa` (`mhs123`) untuk mencoba fitur tambah, ubah, dan hapus data.
+
+Catatan: jangan membuka `public/index.html` langsung lewat `file://` karena browser akan memblokir pemanggilan API ke `http://localhost:3000`.
 
 ## Konfigurasi `.env`
 
