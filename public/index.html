@@ -6,18 +6,10 @@
   <title>Untad Field Research &amp; Expense API | Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/public/style.css">
 </head>
 <body>
-  <!-- Ambient Mesh Orbs for Frosted Glassmorphism Refraction -->
-  <div class="bg-mesh" aria-hidden="true">
-    <span class="orb orb-1"></span>
-    <span class="orb orb-2"></span>
-    <span class="orb orb-3"></span>
-    <span class="orb orb-4"></span>
-  </div>
-
   <div class="app-shell" id="appShell">
     <!-- Glassy Sidebar V10 (Expanded Default + Seamless White Canvas) -->
     <aside class="icon-rail" id="sidebar" aria-label="Navigasi Utama" data-expanded="true">
@@ -42,7 +34,7 @@
           <button id="btnSidebarSearch" class="sb-search-trigger" type="button" data-tip="Cari (Ctrl+K)" aria-label="Cari kegiatan atau pengeluaran">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
-          <input id="sidebarSearchInput" class="sb-search-input sb-reveal" type="search" placeholder="Cari data..." aria-label="Cari data dashboard">
+          <input id="sidebarSearchInput" class="sb-search-input sb-reveal" type="search" placeholder="Cari" aria-label="Cari data dashboard">
           <kbd class="sb-kbd sb-reveal">Ctrl K</kbd>
         </div>
 
@@ -79,7 +71,7 @@
         <!-- Dynamic Projects / Activities Section -->
         <div class="sb-section">
           <div class="sb-section-head sb-reveal">
-            <span>KEGIATAN</span>
+            <span>Kegiatan</span>
             <button id="btnSidebarAddActivity" class="sb-plus-btn" type="button" aria-label="Tambah kegiatan baru" title="Tambah Kegiatan">+</button>
           </div>
           <div id="sidebarProjects" class="sb-projects"></div>
@@ -145,27 +137,14 @@
         <div class="bento-layout">
           <!-- Left / Center Main Column (~65%) -->
           <div class="bento-main">
-            <!-- Dark Midnight-Indigo Hero Banner -->
             <article class="hero-banner">
-              <div class="hero-top">
-                <span class="hero-eyebrow">SUB-CPMK 5 &middot; REST /v2 &middot; GRAPHQL &middot; PUBLIC API</span>
-                <div class="avatar-stack" aria-label="Tim Kelompok 2">
-                  <span class="av av-1" title="Muhammad Zikri Adam">ZA</span>
-                  <span class="av av-2" title="Lidiya">LI</span>
-                  <span class="av av-3" title="Tabita Creaselia">TA</span>
-                  <span class="av av-4" title="Trista Sheryl">TR</span>
-                </div>
-              </div>
-              <h2 class="hero-title">
-                Riset lapangan FT Untad berjalan <em class="serif-accent">terkendali</em> hari ini.
-              </h2>
+              <h2 class="hero-title">Pantau kegiatan riset dan anggaran perjalanan FT Untad</h2>
               <p id="heroSubtext" class="hero-sub">
-                Seluruh transaksi valas dan pemantauan cuaca Sulawesi Tengah tersinkronisasi melalui server Node.js murni.
+                Realisasi biaya valas dan prakiraan cuaca Sulawesi Tengah dari server Node.js murni
               </p>
               <div class="hero-cta-row">
                 <button id="btnHeroAddExpense" class="btn btn-lime" type="button">+ Catat Pengeluaran</button>
-                <button class="btn btn-dark-ghost" type="button" data-jump-view="security">Login &amp; Atur RBAC</button>
-                <button class="btn btn-dark-ghost" type="button" data-jump-view="explorer">Buka GraphQL</button>
+                <button class="btn btn-dark-ghost" type="button" data-jump-view="security">Login &amp; RBAC</button>
               </div>
             </article>
 
@@ -272,7 +251,7 @@
               <div class="sub-stack">
                 <article class="dark-card">
                   <div class="card-top">
-                    <span class="dark-eyebrow">LIVE PUBLIC APIS</span>
+                    <span class="dark-eyebrow">Cuaca &amp; Kurs Live</span>
                     <span id="kpiRateStatus" class="pill pill-dark-ok">ONLINE</span>
                   </div>
                   <div class="weather-hero">
@@ -342,7 +321,7 @@
         <div class="dark-strip">
           <div>
             <h2>Master Kegiatan Riset Lapangan (<code>/v2/activities</code>)</h2>
-            <p>Dilengkapi kalkulasi realisasi anggaran IDR dan prakiraan cuaca live Open-Meteo per koordinat lokasi.</p>
+            <p>Kalkulasi realisasi anggaran IDR dan prakiraan cuaca live Open-Meteo per koordinat lokasi</p>
           </div>
           <button id="btnOpenActivityModal" class="btn btn-lime" type="button">+ Tambah Kegiatan (Admin)</button>
         </div>
@@ -354,7 +333,7 @@
             <button class="filter-pill" type="button" data-act-status="COMPLETED">COMPLETED</button>
             <button class="filter-pill" type="button" data-act-status="PLANNED">PLANNED</button>
           </div>
-          <input id="searchActivity" class="search-input" type="search" placeholder="Cari kegiatan atau lokasi...">
+          <input id="searchActivity" class="search-input" type="search" placeholder="Cari kegiatan">
         </div>
 
         <div id="activitiesList" class="cards-grid"></div>
@@ -376,7 +355,7 @@
               <option value="hiburan">hiburan</option>
               <option value="lainnya">lainnya</option>
             </select>
-            <input id="searchExpense" class="search-input" type="search" placeholder="Cari judul pengeluaran...">
+            <input id="searchExpense" class="search-input" type="search" placeholder="Cari pengeluaran">
           </div>
           <button id="btnOpenExpenseModal" class="btn btn-indigo" type="button">+ Tambah Pengeluaran</button>
         </div>
@@ -405,7 +384,7 @@
           <div class="card-top">
             <div>
               <h2>GraphQL Explorer (<code>POST /graphql</code>)</h2>
-              <p class="card-sub">Mengirim <code>x-api-key</code> dan Bearer token sesi aktif secara otomatis.</p>
+              <p class="card-sub">Mengirim <code>x-api-key</code> dan Bearer token sesi aktif otomatis</p>
             </div>
             <div class="pill-filters">
               <button class="filter-pill active" type="button" data-gql-preset="activities">Activities + Weather</button>
@@ -439,7 +418,7 @@
         <div class="dark-strip compact">
           <div>
             <h2>Audit Versioning: <code>GET /v1/expenses</code> vs <code>GET /v2/expenses</code></h2>
-            <p>Verifikasi header RFC 8594 (<code>Sunset</code>, <code>Deprecation</code>, <code>Link</code>) dan breaking change objek <code>cost</code>.</p>
+            <p>Verifikasi header RFC 8594 (<code>Sunset</code>, <code>Deprecation</code>, <code>Link</code>) dan perubahan struktur <code>cost</code></p>
           </div>
           <button id="btnRunVersionAudit" class="btn btn-lime" type="button">Jalankan Audit /v1 vs /v2</button>
         </div>
@@ -473,7 +452,7 @@
               <div class="card-top">
                 <div>
                   <h2>Login API (<code>POST /v2/auth/login</code>)</h2>
-                  <p class="card-sub">Token HMAC-SHA256 berlaku 2 jam dan disimpan di sesi browser.</p>
+                  <p class="card-sub">Token HMAC-SHA256 berlaku 2 jam di sesi browser</p>
                 </div>
               </div>
               <form id="loginForm" class="stack-form">
@@ -522,7 +501,7 @@
               <div class="card-top">
                 <div>
                   <h2 id="rbacMatrixTitle">Matriks Izin: Role Admin</h2>
-                  <p class="card-sub">Penegakan status <code>401 Unauthorized</code> dan <code>403 Forbidden</code> oleh <code>src/security.js</code>.</p>
+                  <p class="card-sub">Penegakan status <code>401 Unauthorized</code> dan <code>403 Forbidden</code> oleh <code>src/security.js</code></p>
                 </div>
                 <span id="rbacRolePill" class="pill pill-indigo">admin</span>
               </div>

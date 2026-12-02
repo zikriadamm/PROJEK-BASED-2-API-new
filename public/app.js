@@ -154,13 +154,13 @@
     if (!targets.length) return;
     window.gsap.fromTo(
       targets,
-      { y: 12, opacity: 0 },
+      { y: 10, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.28,
-        stagger: 0.04,
-        ease: 'power2.out',
+        duration: 0.24,
+        stagger: 0.035,
+        ease: 'power3.out',
         overwrite: 'auto',
         clearProps: 'transform,opacity'
       }
@@ -198,9 +198,9 @@
       { scaleY: 0, transformOrigin: 'bottom center' },
       {
         scaleY: 1,
-        duration: 0.36,
-        stagger: 0.045,
-        ease: 'power2.out',
+        duration: 0.32,
+        stagger: 0.04,
+        ease: 'power3.out',
         overwrite: 'auto',
         clearProps: 'transform'
       }
@@ -217,9 +217,9 @@
       {
         scaleY: 1,
         opacity: 1,
-        duration: 0.24,
-        stagger: 0.012,
-        ease: 'power2.out',
+        duration: 0.22,
+        stagger: 0.01,
+        ease: 'power3.out',
         overwrite: 'auto',
         clearProps: 'transform,opacity'
       }
@@ -265,8 +265,8 @@
 
     window.gsap.to(notch, {
       y: targetY,
-      duration: 0.34,
-      ease: 'back.out(1.25)',
+      duration: 0.26,
+      ease: 'power3.out',
       overwrite: 'auto'
     });
   }
@@ -308,19 +308,18 @@
       });
 
       tl.addLabel('shell', 0)
-        .to(sidebar, { width: 242, duration: 0.38, ease: 'power3.inOut' }, 'shell')
-        .addLabel('labels', 'shell+=0.12')
+        .to(sidebar, { width: 242, duration: 0.28, ease: 'power3.out' }, 'shell')
+        .addLabel('labels', 'shell+=0.08')
         .fromTo(
           reveals,
-          { autoAlpha: 0, x: -10, filter: 'blur(6px)' },
+          { autoAlpha: 0, x: -6 },
           {
             autoAlpha: 1,
             x: 0,
-            filter: 'blur(0px)',
-            duration: 0.26,
-            stagger: 0.014,
-            ease: 'power2.out',
-            clearProps: 'filter,transform'
+            duration: 0.22,
+            stagger: 0.012,
+            ease: 'power3.out',
+            clearProps: 'transform'
           },
           'labels'
         );
@@ -328,7 +327,7 @@
       state.sidebarTimeline = tl;
     } else {
       const tl = window.gsap.timeline({
-        defaults: { ease: 'power2.inOut' },
+        defaults: { ease: 'power3.out' },
         onComplete: () => {
           sidebar.dataset.expanded = 'false';
           window.gsap.set(reveals, { clearProps: 'all' });
@@ -340,11 +339,11 @@
       tl.addLabel('labelsOut', 0)
         .to(
           reveals,
-          { autoAlpha: 0, x: -6, filter: 'blur(4px)', duration: 0.14, stagger: 0.006, ease: 'power2.in' },
+          { autoAlpha: 0, x: -4, duration: 0.14, stagger: 0.005, ease: 'power3.out' },
           'labelsOut'
         )
-        .addLabel('shellOut', 'labelsOut+=0.08')
-        .to(sidebar, { width: 74, duration: 0.34, ease: 'power3.inOut' }, 'shellOut');
+        .addLabel('shellOut', 'labelsOut+=0.06')
+        .to(sidebar, { width: 74, duration: 0.26, ease: 'power3.out' }, 'shellOut');
 
       state.sidebarTimeline = tl;
     }
@@ -599,21 +598,35 @@
     const container = $('categoryChart');
     const entries = Object.entries(rekapPerKategori);
     if (!entries.length) {
-      container.innerHTML = '<span class="card-sub">Belum ada data kategori.</span>';
+      container.innerHTML = '<span class="card-sub">Belum ada data kategori</span>';
       return;
     }
 
+    const shortLabels = {
+      akomodasi: 'Akom',
+      transportasi: 'Trans',
+      konsumsi: 'Kons',
+      belanja: 'Blnj',
+      hiburan: 'Hibr',
+      lainnya: 'Lain'
+    };
+
     const maxVal = Math.max(...entries.map(([, v]) => Number(v.totalIDR) || 0), 1);
+    const topEntry = entries.find(([, v]) => (Number(v.totalIDR) || 0) === maxVal && maxVal > 0);
+    const topCat = topEntry ? topEntry[0] : null;
     $('kpiCatCount').textContent = `${entries.length} Kat`;
 
     container.innerHTML = entries
       .map(([cat, info]) => {
         const val = Number(info.totalIDR) || 0;
         const heightPct = Math.max(12, Math.round((val / maxVal) * 100));
+        const key = String(cat || '').toLowerCase();
+        const label = shortLabels[key] || (key.charAt(0).toUpperCase() + key.slice(1, 5));
+        const topCls = cat === topCat ? ' is-top' : '';
         return `
           <div class="bar-col" title="${escapeHtml(cat)}: ${escapeHtml(info.formattedIDR || '')} (${escapeHtml(info.count)} item)">
-            <div class="bar-stick" style="height:${heightPct}%"></div>
-            <span class="bar-lbl">${escapeHtml(cat.slice(0, 4))}</span>
+            <div class="bar-stick${topCls}" style="height:${heightPct}%"></div>
+            <span class="bar-lbl">${escapeHtml(label)}</span>
           </div>
         `;
       })
@@ -1160,11 +1173,6 @@
   function wireEvents() {
     document.querySelectorAll('.rail-btn[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
-      btn.addEventListener('mousemove', (e) => {
-        const rect = btn.getBoundingClientRect();
-        btn.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-        btn.style.setProperty('--my', `${e.clientY - rect.top}px`);
-      });
     });
 
     $('btnSidebarExpand')?.addEventListener('click', () => setSidebarExpanded(!state.sidebarExpanded));
