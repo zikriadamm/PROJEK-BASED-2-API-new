@@ -603,50 +603,68 @@
   </dialog>
 
   <!-- MODAL DETAIL ANGGOTA KELOMPOK 2 -->
-  <dialog id="teamDialog" class="modal">
-    <div class="modal-body">
-      <div class="modal-head">
-        <h3>Detail Anggota Kelompok 2 TIC</h3>
-        <button class="icon-close" type="button" data-close-dialog="teamDialog" aria-label="Tutup">&times;</button>
+  <dialog id="teamDialog" class="modal modal-team">
+    <div class="modal-body team-board-body">
+      <button class="icon-close team-board-close" type="button" data-close-dialog="teamDialog" aria-label="Tutup">&times;</button>
+      <h3 class="team-board-title">Anggota Kelompok 2 TIC</h3>
+
+      <div class="team-board-grid">
+        <button class="team-board-card" type="button" data-team-member="zikri">
+          <div class="tb-backdrop" aria-hidden="true">
+            <svg class="tb-watermark" viewBox="0 0 64 260" preserveAspectRatio="xMinYMin meet">
+              <text x="46" y="246" transform="rotate(-90 46 246)" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" font-size="34" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Kelompok 2</text>
+            </svg>
+          </div>
+          <img class="tb-photo" src="/public/team-zikri.png" alt="Muhammad Zikri Adam">
+          <div class="tb-caption">
+            <strong class="tb-name">Muhammad Zikri Adam</strong>
+            <span class="tb-role">Security, GraphQL &amp; UI</span>
+          </div>
+        </button>
+
+        <button class="team-board-card" type="button" data-team-member="lidiya">
+          <div class="tb-backdrop" aria-hidden="true">
+            <svg class="tb-watermark" viewBox="0 0 64 260" preserveAspectRatio="xMinYMin meet">
+              <text x="46" y="246" transform="rotate(-90 46 246)" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" font-size="34" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Kelompok 2</text>
+            </svg>
+          </div>
+          <img class="tb-photo" src="/public/team-lidiya.png" alt="Lidiya">
+          <div class="tb-caption">
+            <strong class="tb-name">Lidiya</strong>
+            <span class="tb-role">REST API v2 Berelasi</span>
+          </div>
+        </button>
+
+        <button class="team-board-card" type="button" data-team-member="tabita">
+          <div class="tb-backdrop" aria-hidden="true">
+            <svg class="tb-watermark" viewBox="0 0 64 260" preserveAspectRatio="xMinYMin meet">
+              <text x="46" y="246" transform="rotate(-90 46 246)" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" font-size="34" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Kelompok 2</text>
+            </svg>
+          </div>
+          <img class="tb-photo" src="/public/team-tabita.png" alt="Tabita Creaselia Belicia Theona">
+          <div class="tb-caption">
+            <strong class="tb-name">Tabita Creaselia</strong>
+            <span class="tb-role">Public API &amp; REST v1</span>
+          </div>
+        </button>
+
+        <button class="team-board-card" type="button" data-team-member="trista">
+          <div class="tb-backdrop" aria-hidden="true">
+            <svg class="tb-watermark" viewBox="0 0 64 260" preserveAspectRatio="xMinYMin meet">
+              <text x="46" y="246" transform="rotate(-90 46 246)" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" font-size="34" font-weight="600" font-family="Plus Jakarta Sans, sans-serif">Kelompok 2</text>
+            </svg>
+          </div>
+          <img class="tb-photo" src="/public/team-trista.png" alt="Trista Sheryl Lambei">
+          <div class="tb-caption">
+            <strong class="tb-name">Trista Sheryl</strong>
+            <span class="tb-role">OpenAPI, CLI &amp; Postman</span>
+          </div>
+        </button>
       </div>
-      <p class="card-sub">S1 Teknik Informatika, Fakultas Teknik Universitas Tadulako (Final Project Rekayasa API Sub-CPMK 5).</p>
-      <div class="detail-list">
-        <div class="detail-row">
-          <span class="mini-dot dot-indigo">ZA</span>
-          <div class="detail-info">
-            <strong>Muhammad Zikri Adam</strong>
-            <small>NIM F5512530117 &middot; GitHub: @zikriadamm</small>
-            <div class="meta-line">Security &amp; Auth (#1), GraphQL (#5), Web Dashboard (#6)</div>
-          </div>
-        </div>
-        <div class="detail-row">
-          <span class="mini-dot dot-emerald">LI</span>
-          <div class="detail-info">
-            <strong>Lidiya</strong>
-            <small>NIM F5512530118 &middot; GitHub: @LIDIYALIDIYAA</small>
-            <div class="meta-line">REST API v2 Berelasi (/v2/activities &amp; /v2/expenses, #4)</div>
-          </div>
-        </div>
-        <div class="detail-row">
-          <span class="mini-dot dot-amber">TA</span>
-          <div class="detail-info">
-            <strong>Tabita Creaselia Belicia Theona</strong>
-            <small>NIM F5512520086 &middot; GitHub: @Tabitahcreaseliabelicia</small>
-            <div class="meta-line">2 Public API (ExchangeRate &amp; Open-Meteo, #2), REST v1 Sunset (#3)</div>
-          </div>
-        </div>
-        <div class="detail-row">
-          <span class="mini-dot dot-rose">TR</span>
-          <div class="detail-info">
-            <strong>Trista Sheryl Lambei</strong>
-            <small>NIM F5512530106 &middot; GitHub: @ryllcc</small>
-            <div class="meta-line">OpenAPI 3.0.3 &amp; Client CLI (#7), Postman Collection Runner (#8)</div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-indigo" type="button" data-close-dialog="teamDialog">Tutup</button>
-      </div>
+
+      <p id="teamBoardDetail" class="team-board-footer">
+        S1 Teknik Informatika, Fakultas Teknik Universitas Tadulako &mdash; Final Project Rekayasa API (Sub-CPMK 5). Klik salah satu kartu anggota untuk melihat NIM, akun GitHub, dan cakupan modul.
+      </p>
     </div>
   </dialog>
 
