@@ -1231,7 +1231,59 @@
 
     $('btnHeroAddExpense').addEventListener('click', () => openExpenseModal());
 
+    const TEAM_PROFILES = {
+      zikri: {
+        name: 'Muhammad Zikri Adam',
+        nim: 'F5512530117',
+        github: '@zikriadamm',
+        scope: 'Security & Auth (#1), GraphQL (#5), Web Dashboard (#6)'
+      },
+      lidiya: {
+        name: 'Lidiya',
+        nim: 'F5512530118',
+        github: '@LIDIYALIDIYAA',
+        scope: 'REST API v2 Berelasi (/v2/activities & /v2/expenses, #4)'
+      },
+      tabita: {
+        name: 'Tabita Creaselia Belicia Theona',
+        nim: 'F5512520086',
+        github: '@Tabitahcreaseliabelicia',
+        scope: 'Integrasi 2 Public API (ExchangeRate & Open-Meteo, #2) & REST v1 Sunset (#3)'
+      },
+      trista: {
+        name: 'Trista Sheryl Lambei',
+        nim: 'F5512530106',
+        github: '@ryllcc',
+        scope: 'OpenAPI 3.0.3 & Client CLI (#7), Postman Collection Runner (#8)'
+      }
+    };
+    const DEFAULT_TEAM_FOOTER =
+      'S1 Teknik Informatika, Fakultas Teknik Universitas Tadulako — Final Project Rekayasa API (Sub-CPMK 5). Klik salah satu kartu anggota untuk melihat NIM, akun GitHub, dan cakupan modul.';
+
+    function selectTeamMember(key = null) {
+      const footer = $('teamBoardDetail');
+      document.querySelectorAll('[data-team-member]').forEach((card) => {
+        card.classList.toggle('is-selected', Boolean(key) && card.dataset.teamMember === key);
+      });
+      if (!footer) return;
+      const profile = key ? TEAM_PROFILES[key] : null;
+      if (!profile) {
+        footer.textContent = DEFAULT_TEAM_FOOTER;
+        return;
+      }
+      footer.innerHTML = `<strong>${escapeHtml(profile.name)}</strong> &middot; NIM ${escapeHtml(profile.nim)} &middot; GitHub ${escapeHtml(profile.github)}<br>${escapeHtml(profile.scope)}`;
+    }
+
+    document.querySelectorAll('[data-team-member]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const key = card.dataset.teamMember;
+        const already = card.classList.contains('is-selected');
+        selectTeamMember(already ? null : key);
+      });
+    });
+
     $('btnOpenTeamModal')?.addEventListener('click', () => {
+      selectTeamMember(null);
       $('teamDialog').showModal();
       animateDialogOpen($('teamDialog'));
     });
