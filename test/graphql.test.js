@@ -170,4 +170,36 @@ describe('Issue #5 — Integration Test POST /graphql', () => {
     assert.equal(res.status, 401);
     assert.equal(res.body.sukses, false);
   });
+
+  it('menolak variables non-objek, query circular terlalu dalam, dan alias berlebihan dengan 400', async () => {
+    // 1. variables non-objek -> 400 (bukan 500)
+    const badVarsArr = await gql(`query { activities { id } }`, ['not-an-object']);
+    assert.equal(badVarsArr.status, 400);
+    const badVarsStr = await gql(`query { activities { id } }`, 'invalid');
+    assert.equal(badVarsStr.status, 400);
+
+    // 2. Circular nesting > MAX_QUERY_DEPTH (5) -> 400
+    const deepQuery = `query {
+      activities {
+        expenses {
+          activity {
+            expenses {
+              activity {
+                id
+              }
+            }
+          }
+        }
+      }
+    }`;
+    const deepRes = await gql(deepQuery);
+    assert.equal(deepRes.status, 400);
+    assert.ok(deepRes.body.errors[0].message.includes('Kedalaman query GraphQL'));
+
+    // 3. Alias amplification > MAX_QUERY_ALIASES (10) -> 400
+    const aliases = Array.from({ length: 11 }, (_, i) => `a${i}: activities { id }`).join(' ');
+    const aliasRes = await gql(`query { ${aliases} }`);
+    assert.equal(aliasRes.status, 400);
+    assert.ok(aliasRes.body.errors[0].message.includes('Jumlah alias GraphQL'));
+  });
 });

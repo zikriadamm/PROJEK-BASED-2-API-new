@@ -48,8 +48,8 @@ function buildApiOverview() {
     namaSistem: 'Untad Field Research & Travel Expense API (Sub-CPMK 5)',
     status: 'ONLINE',
     kelompok: 'Kelompok 2 TIC - S1 Teknik Informatika, Fakultas Teknik Universitas Tadulako',
-    repositori: 'https://github.com/zikriadamm/PROJEK-BASED-2-API-new',
-    rilis: ['v2.0.0'],
+    repositori: 'https://github.com/zikriadamm/Project-API-Based',
+    rilis: ['v1.0.0', 'v2.0.0'],
     anggota: [
       { nama: 'Muhammad Zikri Adam', stambuk: 'F5512530117', peran: 'Security & Auth, GraphQL, Web Dashboard' },
       { nama: 'Lidiya', stambuk: 'F5512530118', peran: 'REST API v2 Berelasi' },
@@ -180,6 +180,13 @@ const server = http.createServer(async (req, res) => {
       const body = await bacaBody(req);
       if (!body || typeof body.query !== 'string' || !body.query.trim()) {
         return kirimError(res, 400, 'Body request GraphQL wajib memuat properti string "query".');
+      }
+      if (
+        body.variables !== undefined &&
+        body.variables !== null &&
+        (typeof body.variables !== 'object' || Array.isArray(body.variables))
+      ) {
+        return kirimError(res, 400, 'Properti "variables" GraphQL harus berupa objek JSON atau null.');
       }
 
       const tokenStr = modules.security.extractBearerToken(req);

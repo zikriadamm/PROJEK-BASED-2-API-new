@@ -2,13 +2,12 @@ const fs = require('fs/promises');
 const path = require('path');
 const config = require('./config');
 
-// Antrean per-file agar baca-tulis JSON konkuren dalam satu proses tidak pernah saling memotong
-const fileQueues = new Map();
+// Antrean tunggal lintas file agar operasi relasi (activities <-> expenses) bersifat atomik tanpa race condition
+let dataQueue = Promise.resolve();
 
-function withFileLock(filePath, fn) {
-  const prev = fileQueues.get(filePath) || Promise.resolve();
-  const next = prev.then(fn, fn);
-  fileQueues.set(filePath, next.catch(() => {}));
+function withDataLock(fn) {
+  const next = dataQueue.then(fn, fn);
+  dataQueue = next.catch(() => {});
   return next;
 }
 
@@ -39,17 +38,21 @@ async function writeJSONUnlocked(filePath, data) {
 }
 
 function readJSON(filePath, defaultValue = []) {
-  return withFileLock(filePath, () => readJSONUnlocked(filePath, defaultValue));
+  return withDataLock(() => readJSONUnlocked(filePath, defaultValue));
 }
 
 function writeJSON(filePath, data) {
-  return withFileLock(filePath, () => writeJSONUnlocked(filePath, data));
+  return withDataLock(() => writeJSONUnlocked(filePath, data));
 }
 
 function updateJSON(filePath, mutator, defaultValue = []) {
-  return withFileLock(filePath, async () => {
+  return withDataLock(async () => {
     const items = await readJSONUnlocked(filePath, defaultValue);
-    const outcome = await mutator(items);
+    const ctx = {
+      getActivities: () => readJSONUnlocked(config.FILES.ACTIVITIES, []),
+      getExpenses: () => readJSONUnlocked(config.FILES.EXPENSES, [])
+    };
+    const outcome = await mutator(items, ctx);
     if (outcome && outcome.commit === false) {
       return outcome;
     }
