@@ -24,51 +24,6 @@ const FALLBACK_RATES = {
   AUD: 1.52
 };
 
-const securityFallback = {
-  hashPassword() {
-    throw new Error('Modul src/security.js belum diimplementasikan (branch feat/security-graphql-web).');
-  },
-  verifyPassword() {
-    throw new Error('Modul src/security.js belum diimplementasikan (branch feat/security-graphql-web).');
-  },
-  generateToken() {
-    throw new Error('Modul src/security.js belum diimplementasikan (branch feat/security-graphql-web).');
-  },
-  verifyApiKey() {
-    return { valid: true, mode: 'fallback' };
-  },
-  extractBearerToken(req) {
-    const authHeader = req.headers['authorization'] || req.headers['Authorization'];
-    if (!authHeader) return null;
-    const parts = authHeader.split(' ');
-    return parts.length === 2 && /^Bearer$/i.test(parts[0]) ? parts[1] : null;
-  },
-  verifyToken() {
-    return {
-      valid: true,
-      mode: 'fallback',
-      user: {
-        id: 1,
-        username: 'dev-fallback',
-        role: 'admin',
-        fullName: 'Dev Fallback Admin (src/security.js belum aktif)',
-        identifier: 'DEV-FALLBACK'
-      }
-    };
-  },
-  requireAuth(req, allowedRoles = []) {
-    const token = this.extractBearerToken(req);
-    const verified = this.verifyToken(token);
-    if (!verified.valid) {
-      return { ok: false, status: 401, error: verified.error };
-    }
-    if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(verified.user.role)) {
-      return { ok: false, status: 403, error: 'Akses ditolak untuk peran Anda.' };
-    }
-    return { ok: true, user: verified.user, mode: 'fallback' };
-  }
-};
-
 const publicApisFallback = {
   async getLiveRates() {
     return {
@@ -145,41 +100,43 @@ function loadFeatureModules() {
   const loadedV2Router = tryLoad('v2Router');
   const loadedGraphqlSchema = tryLoad('graphqlSchema');
 
+  if (!loadedSecurity) {
+    throw new Error('Modul wajib src/security.js tidak ditemukan (fail-closed).');
+  }
+
   // Lengkapi requireAuth secara otomatis jika src/security.js tidak mengekspornya sendiri
-  const security = loadedSecurity
-    ? {
-        ...loadedSecurity,
-        requireAuth:
-          typeof loadedSecurity.requireAuth === 'function'
-            ? loadedSecurity.requireAuth.bind(loadedSecurity)
-            : (req, allowedRoles = []) => {
-                const token = loadedSecurity.extractBearerToken(req);
-                if (!token) {
-                  return {
-                    ok: false,
-                    status: 401,
-                    error: 'Header Authorization: Bearer <token> wajib disertakan.'
-                  };
-                }
-                const verified = loadedSecurity.verifyToken(token);
-                if (!verified.valid) {
-                  return { ok: false, status: 401, error: verified.error };
-                }
-                if (
-                  Array.isArray(allowedRoles) &&
-                  allowedRoles.length > 0 &&
-                  !allowedRoles.includes(verified.user.role)
-                ) {
-                  return {
-                    ok: false,
-                    status: 403,
-                    error: `Akses ditolak. Endpoint ini hanya diizinkan untuk role: ${allowedRoles.join(', ')}.`
-                  };
-                }
-                return { ok: true, user: verified.user };
-              }
-      }
-    : securityFallback;
+  const security = {
+    ...loadedSecurity,
+    requireAuth:
+      typeof loadedSecurity.requireAuth === 'function'
+        ? loadedSecurity.requireAuth.bind(loadedSecurity)
+        : (req, allowedRoles = []) => {
+            const token = loadedSecurity.extractBearerToken(req);
+            if (!token) {
+              return {
+                ok: false,
+                status: 401,
+                error: 'Header Authorization: Bearer <token> wajib disertakan.'
+              };
+            }
+            const verified = loadedSecurity.verifyToken(token);
+            if (!verified.valid) {
+              return { ok: false, status: 401, error: verified.error };
+            }
+            if (
+              Array.isArray(allowedRoles) &&
+              allowedRoles.length > 0 &&
+              !allowedRoles.includes(verified.user.role)
+            ) {
+              return {
+                ok: false,
+                status: 403,
+                error: `Akses ditolak. Endpoint ini hanya diizinkan untuk role: ${allowedRoles.join(', ')}.`
+              };
+            }
+            return { ok: true, user: verified.user };
+          }
+  };
 
   const modules = {
     security,

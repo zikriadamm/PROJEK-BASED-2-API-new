@@ -1,9 +1,14 @@
+const config = require('./config');
+
 function kirimJSON(res, statusCode, data, customHeaders = {}) {
   const body = JSON.stringify(data, null, 2);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
-    'Access-Control-Allow-Origin': '*',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Access-Control-Allow-Origin': config.CORS_ORIGIN,
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key, X-API-KEY',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     ...customHeaders

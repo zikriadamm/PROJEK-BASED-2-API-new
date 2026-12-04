@@ -3,6 +3,32 @@ const security = require('./security');
 const { kirimJSON, kirimError, bacaBody } = require('./httpHelpers');
 
 const TOKEN_TTL_SECONDS = 7200; // 2 jam
+const LOGIN_WINDOW_MS = 5 * 60 * 1000; // 5 menit
+const MAX_FAILED_LOGINS = 10;
+// shortcut: rate limit login in-memory untuk single-process lokal/kampus.
+const loginAttempts = new Map();
+
+function checkLoginThrottle(key) {
+  const now = Date.now();
+  for (const [k, rec] of loginAttempts.entries()) {
+    if (now >= rec.resetAt) loginAttempts.delete(k);
+  }
+  const entry = loginAttempts.get(key);
+  if (entry && entry.count >= MAX_FAILED_LOGINS && now < entry.resetAt) {
+    return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  }
+  return 0;
+}
+
+function recordLoginFailure(key) {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || now >= entry.resetAt) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
 
 function sanitizeUser(user) {
   return {
@@ -34,13 +60,28 @@ async function handleAuthRouter(req, res, pathname, method) {
     }
 
     const normalizedUsername = body.username.trim().toLowerCase();
+    const clientIp = req.socket?.remoteAddress || 'unknown';
+    const throttleKey = `${clientIp}:${normalizedUsername}`;
+    const retryAfterSec = checkLoginThrottle(throttleKey);
+    if (retryAfterSec > 0) {
+      return kirimError(
+        res,
+        429,
+        'Terlalu banyak percobaan login gagal. Coba lagi beberapa menit lagi.',
+        null,
+        { 'Retry-After': String(retryAfterSec) }
+      );
+    }
+
     const users = await storage.getUsers();
     const foundUser = users.find((u) => String(u.username).toLowerCase() === normalizedUsername);
 
     if (!foundUser || !security.verifyPassword(body.password, foundUser.passwordHash)) {
+      recordLoginFailure(throttleKey);
       return kirimError(res, 401, 'Username atau password tidak valid.');
     }
 
+    loginAttempts.delete(throttleKey);
     const token = security.generateToken(foundUser, TOKEN_TTL_SECONDS);
     return kirimJSON(res, 200, {
       sukses: true,
