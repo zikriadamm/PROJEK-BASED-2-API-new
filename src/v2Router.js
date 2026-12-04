@@ -464,24 +464,14 @@ async function handleV2Router(req, res, pathname, method, query) {
         const validationError = validasiExpenseV2(body, true);
         if (validationError) return kirimError(res, 400, validationError);
 
-        const [activities, ratesRes] = await Promise.all([
-          storage.getActivities(),
-          getPublicApis().getLiveRates()
-        ]);
+        const ratesRes = await getPublicApis().getLiveRates();
         const rates = ratesRes?.rates || ratesRes;
 
-        if (body.activityId !== undefined) {
-          const act = activities.find((a) => a.id === body.activityId);
-          if (!act) {
-            return kirimError(
-              res,
-              404,
-              `Kegiatan riset dengan activityId ${body.activityId} tidak ditemukan.`
-            );
+        const outcome = await storage.updateExpenses(async (expenses, ctx) => {
+          const activities = await ctx.getActivities();
+          if (body.activityId !== undefined && !activities.some((a) => a.id === body.activityId)) {
+            return { commit: false, missingActivity: true };
           }
-        }
-
-        const outcome = await storage.updateExpenses((expenses) => {
           const index = expenses.findIndex((e) => e.id === id);
           if (index === -1) return { commit: false, notFound: true };
 
@@ -495,9 +485,16 @@ async function handleV2Router(req, res, pathname, method, query) {
             ...(body.date !== undefined ? { date: body.date } : {}),
             ...(body.notes !== undefined ? { notes: body.notes } : {})
           };
-          return { result: expenses[index] };
+          return { result: expenses[index], activities };
         });
 
+        if (outcome.missingActivity) {
+          return kirimError(
+            res,
+            404,
+            `Kegiatan riset dengan activityId ${body.activityId} tidak ditemukan.`
+          );
+        }
         if (outcome.notFound) {
           return kirimError(res, 404, `Pengeluaran dengan ID ${id} tidak ditemukan.`);
         }
@@ -505,7 +502,7 @@ async function handleV2Router(req, res, pathname, method, query) {
         return kirimJSON(res, 200, {
           sukses: true,
           pesan: 'Pengeluaran berhasil diperbarui.',
-          data: enrichExpense(outcome.result, activities, rates)
+          data: enrichExpense(outcome.result, outcome.activities, rates)
         });
       }
 

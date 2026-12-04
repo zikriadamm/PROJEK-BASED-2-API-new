@@ -40,6 +40,7 @@ module.exports = {
   PORT: parseInt(process.env.PORT, 10) || 3000,
   API_KEY: process.env.API_KEY || 'ganti-dengan-api-key-anda',
   JWT_SECRET: process.env.JWT_SECRET || 'ganti-dengan-rahasia-jwt-minimal-32-karakter',
+  CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
   NODE_ENV,
   DATA_DIR: path.join(__dirname, '..', 'data'),
   FILES: {

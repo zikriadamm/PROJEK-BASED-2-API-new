@@ -32,7 +32,10 @@ async function serveStaticFile(res, filePath) {
     res.writeHead(200, {
       'Content-Type': contentType,
       'Content-Length': content.length,
-      'Access-Control-Allow-Origin': '*'
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Access-Control-Allow-Origin': config.CORS_ORIGIN
     });
     res.end(content);
   } catch (err) {
@@ -85,7 +88,7 @@ const server = http.createServer(async (req, res) => {
   // 1. CORS Preflight
   if (method === 'OPTIONS') {
     res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': config.CORS_ORIGIN,
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key, X-API-KEY',
       'Access-Control-Max-Age': '86400'

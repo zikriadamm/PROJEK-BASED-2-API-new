@@ -142,7 +142,10 @@ function verifyToken(token) {
   try {
     const payload = JSON.parse(base64urlDecode(encodedPayload));
     const now = Math.floor(Date.now() / 1000);
-    if (typeof payload.exp === 'number' && now >= payload.exp) {
+    if (typeof payload.exp !== 'number') {
+      return { valid: false, error: 'Token tidak memuat masa berlaku (exp) yang valid.' };
+    }
+    if (now >= payload.exp) {
       return { valid: false, error: 'Token telah kedaluwarsa (expired). Silakan login kembali.' };
     }
     return { valid: true, user: payload };
