@@ -58,6 +58,27 @@ describe('Fondasi Server & Modul Bersama Kelompok 2 TIC', () => {
     assert.equal(validActivity, null);
   });
 
+  it('menolak tanggal kalender mustahil dan rentang endDate < startDate', () => {
+    const badDate = validators.validasiExpenseV2({
+      activityId: 1,
+      title: 'Konsumsi',
+      category: 'konsumsi',
+      amount: 50000,
+      currency: 'IDR',
+      date: '2026-02-31'
+    });
+    assert.ok(badDate && badDate.includes('date'));
+
+    const reversedRange = validators.validasiActivityV2({
+      title: 'Survei Palu',
+      location: 'Kota Palu',
+      budgetLimitIDR: 5000000,
+      startDate: '2026-12-10',
+      endDate: '2026-01-01'
+    });
+    assert.ok(reversedRange && reversedRange.includes('endDate'));
+  });
+
   it('menyediakan konversi mata uang IDR pada publicApis (aktif atau fallback)', () => {
     const conv = getPublicApis().konversiKeIDR(100, 'USD');
     assert.equal(typeof conv.nominalIDR, 'number');

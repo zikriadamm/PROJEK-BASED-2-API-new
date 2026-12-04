@@ -1218,6 +1218,10 @@
       if (projBtn) {
         const actId = Number(projBtn.dataset.jumpActivity);
         const act = state.activities.find((item) => Number(item.id) === actId);
+        state.actStatusFilter = '';
+        document.querySelectorAll('[data-act-status]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.actStatus === '');
+        });
         $('searchActivity').value = act ? act.title : '';
         switchView('activities');
         renderActivitiesView();

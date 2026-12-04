@@ -1,6 +1,6 @@
 # Untad Field Research & Travel Expense API
 
-API untuk mencatat kegiatan riset lapangan dan pengeluaran perjalanan dinas di lingkungan Fakultas Teknik Universitas Tadulako.
+API untuk mencatat kegiatan riset lapangan dan pengeluaran perjalanan dinas di lingkungan Fakultas Teknik Universitas Tadulako. Proyek ini dibuat oleh Kelompok 2 TIC sebagai Proyek Akhir Rekayasa API (Sub-CPMK 5).
 
 Server dibangun memakai modul bawaan Node.js (`node:http`) tanpa framework web, dengan satu dependensi tambahan yaitu `graphql`. Data disimpan dalam file JSON di folder `data/`, sementara kurs mata uang dan cuaca diambil dari ExchangeRate-API dan Open-Meteo (otomatis beralih ke data fallback jika koneksi internet terputus atau timeout).
 
@@ -15,7 +15,7 @@ Server dibangun memakai modul bawaan Node.js (`node:http`) tanpa framework web, 
 | Public API Eksternal | ExchangeRate-API (konversi kurs ke IDR) dan Open-Meteo (cuaca lokasi) dengan cache 5 menit & fallback offline |
 | Web Dashboard | HTML5, CSS3, Vanilla JavaScript (`public/`), GSAP `3.12.7` (CDN), Google Fonts (`Plus Jakarta Sans`, `Instrument Serif`) |
 | Client CLI | Node.js `readline/promises` & `fetch` bawaan (`client.js`) |
-| Dokumentasi & Testing | OpenAPI 3.0.3 (`openapi.yaml`), Postman Collection Runner (`postman/`), `node --test` (43 test case) |
+| Dokumentasi & Testing | OpenAPI 3.0.3 (`openapi.yaml`), Postman Collection Runner (`postman/`), `node --test` (46 test case) |
 
 ## Prasyarat
 
@@ -25,8 +25,8 @@ Server dibangun memakai modul bawaan Node.js (`node:http`) tanpa framework web, 
 ## Instalasi dan Menjalankan Server
 
 ```bash
-git clone https://github.com/zikriadamm/PROJEK-BASED-2-API-new.git
-cd PROJEK-BASED-2-API-new
+git clone https://github.com/zikriadamm/Project-API-Based.git
+cd Project-API-Based
 npm install
 ```
 
@@ -208,7 +208,7 @@ Buka `openapi.yaml` di https://editor.swagger.io/ atau gunakan URL mentah dari r
 npm test
 ```
 
-Perintah ini menjalankan seluruh suite pengujian bawaan `node --test` (43 test case mencakup autentikasi, RBAC, Public API fallback, REST v1, REST v2, konkurensi simpan JSON, GraphQL, Web Dashboard, OpenAPI, Postman, dan CLI).
+Perintah ini menjalankan seluruh suite pengujian bawaan `node --test` (46 test case mencakup autentikasi, RBAC, rate limit login, Public API fallback, REST v1, REST v2, konkurensi simpan JSON, GraphQL, Web Dashboard, OpenAPI, Postman, dan CLI).
 
 ## Struktur Proyek
 

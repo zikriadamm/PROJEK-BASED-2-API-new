@@ -6,6 +6,13 @@ const MATA_UANG_DIDUKUNG = ['IDR', 'USD', 'JPY', 'EUR', 'SGD', 'MYR', 'GBP', 'AU
 const STATUS_KEGIATAN_VALID = ['PLANNED', 'ACTIVE', 'COMPLETED'];
 
 const EXPENSE_FIELDS = ['activityId', 'title', 'category', 'amount', 'currency', 'date', 'notes'];
+
+function isValidIsoDate(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [y, m, d] = str.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toISOString().slice(0, 10) === str;
+}
 const ACTIVITY_FIELDS = [
   'title',
   'location',
@@ -66,8 +73,8 @@ function validasiExpenseV2(body, isUpdate = false) {
   }
 
   if (!isUpdate || date !== undefined) {
-    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return 'Field "date" wajib berformat YYYY-MM-DD (contoh: 2026-10-25).';
+    if (!isValidIsoDate(date)) {
+      return 'Field "date" wajib berupa tanggal kalender valid berformat YYYY-MM-DD (contoh: 2026-10-25).';
     }
   }
 
@@ -119,11 +126,14 @@ function validasiActivityV2(body, isUpdate = false) {
     }
   }
 
-  if (startDate !== undefined && (typeof startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(startDate))) {
-    return 'Field "startDate" harus berformat YYYY-MM-DD.';
+  if (startDate !== undefined && !isValidIsoDate(startDate)) {
+    return 'Field "startDate" harus berupa tanggal kalender valid berformat YYYY-MM-DD.';
   }
-  if (endDate !== undefined && (typeof endDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(endDate))) {
-    return 'Field "endDate" harus berformat YYYY-MM-DD.';
+  if (endDate !== undefined && !isValidIsoDate(endDate)) {
+    return 'Field "endDate" harus berupa tanggal kalender valid berformat YYYY-MM-DD.';
+  }
+  if (startDate !== undefined && endDate !== undefined && endDate < startDate) {
+    return 'Field "endDate" tidak boleh lebih awal daripada "startDate".';
   }
   if (latitude !== undefined && (typeof latitude !== 'number' || Number.isNaN(latitude) || latitude < -90 || latitude > 90)) {
     return 'Field "latitude" harus berupa angka antara -90 sampai 90.';
