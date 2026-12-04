@@ -219,11 +219,11 @@ async function handleV2Router(req, res, pathname, method, query) {
         const auth = getSecurity().requireAuth(req, ['admin']);
         if (!auth.ok) return kirimError(res, auth.status, auth.error);
 
-        const outcome = await storage.updateActivities(async (activities) => {
+        const outcome = await storage.updateActivities(async (activities, ctx) => {
           const index = activities.findIndex((a) => a.id === id);
           if (index === -1) return { commit: false, notFound: true };
 
-          const expenses = await storage.getExpenses();
+          const expenses = await ctx.getExpenses();
           const relatedExpenses = expenses.filter((e) => e.activityId === id);
           if (relatedExpenses.length > 0) {
             return { commit: false, conflictCount: relatedExpenses.length };
@@ -385,25 +385,18 @@ async function handleV2Router(req, res, pathname, method, query) {
         const validationError = validasiExpenseV2(body, false);
         if (validationError) return kirimError(res, 400, validationError);
 
-        const [activities, ratesRes] = await Promise.all([
-          storage.getActivities(),
-          getPublicApis().getLiveRates()
-        ]);
+        const ratesRes = await getPublicApis().getLiveRates();
         const rates = ratesRes?.rates || ratesRes;
-        const act = activities.find((a) => a.id === body.activityId);
-        if (!act) {
-          return kirimError(
-            res,
-            404,
-            `Kegiatan riset dengan activityId ${body.activityId} tidak ditemukan.`
-          );
-        }
 
         const submittedBy = auth.user
           ? `${auth.user.fullName} (${auth.user.identifier || auth.user.username})`
           : 'Mahasiswa FT Untad';
 
-        const { result: newExpense } = await storage.updateExpenses((expenses) => {
+        const outcome = await storage.updateExpenses(async (expenses, ctx) => {
+          const activities = await ctx.getActivities();
+          if (!activities.some((a) => a.id === body.activityId)) {
+            return { commit: false, missingActivity: true };
+          }
           const item = {
             id: storage.nextId(expenses),
             activityId: body.activityId,
@@ -416,13 +409,21 @@ async function handleV2Router(req, res, pathname, method, query) {
             submittedBy
           };
           expenses.push(item);
-          return { result: item };
+          return { result: item, activities };
         });
+
+        if (outcome.missingActivity) {
+          return kirimError(
+            res,
+            404,
+            `Kegiatan riset dengan activityId ${body.activityId} tidak ditemukan.`
+          );
+        }
 
         return kirimJSON(res, 201, {
           sukses: true,
           pesan: 'Pengeluaran riset berhasil ditambahkan.',
-          data: enrichExpense(newExpense, activities, rates)
+          data: enrichExpense(outcome.result, outcome.activities, rates)
         });
       }
 

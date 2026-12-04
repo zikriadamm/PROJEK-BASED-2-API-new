@@ -1,7 +1,77 @@
-const { buildSchema, graphql } = require('graphql');
+const { buildSchema, graphql, parse } = require('graphql');
+const config = require('./config');
 const storage = require('./storage');
 const { validasiExpenseV2 } = require('./validators');
 const { getPublicApis } = require('./moduleLoader');
+
+const MAX_QUERY_DEPTH = 5;
+const MAX_QUERY_ALIASES = 10;
+
+function validateQueryLimits(queryStr) {
+  let doc;
+  try {
+    doc = parse(queryStr);
+  } catch (_) {
+    return null; // Biarkan graphql() mengembalikan pesan syntax error standar
+  }
+
+  const fragments = Object.create(null);
+  for (const def of doc.definitions) {
+    if (def.kind === 'FragmentDefinition') {
+      fragments[def.name.value] = def;
+    }
+  }
+
+  let aliasCount = 0;
+
+  function inspectSelectionSet(selectionSet, depth, visitedFragments) {
+    if (!selectionSet || !Array.isArray(selectionSet.selections)) return null;
+    if (depth > MAX_QUERY_DEPTH) {
+      return `400: Kedalaman query GraphQL melebihi batas maksimal (${MAX_QUERY_DEPTH}).`;
+    }
+
+    for (const sel of selectionSet.selections) {
+      if (sel.kind === 'Field') {
+        if (sel.alias) {
+          aliasCount += 1;
+          if (aliasCount > MAX_QUERY_ALIASES) {
+            return `400: Jumlah alias GraphQL melebihi batas maksimal (${MAX_QUERY_ALIASES}).`;
+          }
+        }
+        if (
+          config.NODE_ENV === 'production' &&
+          (sel.name.value === '__schema' || sel.name.value === '__type')
+        ) {
+          return '400: Introspection GraphQL dinonaktifkan pada mode production.';
+        }
+        if (sel.selectionSet) {
+          const err = inspectSelectionSet(sel.selectionSet, depth + 1, visitedFragments);
+          if (err) return err;
+        }
+      } else if (sel.kind === 'InlineFragment') {
+        const err = inspectSelectionSet(sel.selectionSet, depth, visitedFragments);
+        if (err) return err;
+      } else if (sel.kind === 'FragmentSpread') {
+        const name = sel.name.value;
+        if (!visitedFragments.has(name) && fragments[name]) {
+          const nextVisited = new Set(visitedFragments);
+          nextVisited.add(name);
+          const err = inspectSelectionSet(fragments[name].selectionSet, depth, nextVisited);
+          if (err) return err;
+        }
+      }
+    }
+    return null;
+  }
+
+  for (const def of doc.definitions) {
+    if (def.kind === 'OperationDefinition') {
+      const err = inspectSelectionSet(def.selectionSet, 1, new Set());
+      if (err) return err;
+    }
+  }
+  return null;
+}
 
 const schema = buildSchema(`
   type Cost {
@@ -188,16 +258,14 @@ const rootValue = {
       throw new Error(`400: ${validationErr}`);
     }
 
-    const [activities, rateInfo] = await Promise.all([
-      storage.getActivities(),
-      getPublicApis().getLiveRates()
-    ]);
+    const rateInfo = await getPublicApis().getLiveRates();
 
-    if (!activities.some((a) => a.id === input.activityId)) {
-      throw new Error(`404: Kegiatan riset dengan activityId ${input.activityId} tidak ditemukan.`);
-    }
+    const outcome = await storage.updateExpenses(async (expenses, ctx) => {
+      const activities = await ctx.getActivities();
+      if (!activities.some((a) => a.id === input.activityId)) {
+        return { commit: false, missingActivity: true };
+      }
 
-    const { result: newExpense, snapshot } = await storage.updateExpenses((expenses) => {
       const item = {
         id: storage.nextId(expenses),
         activityId: input.activityId,
@@ -210,10 +278,14 @@ const rootValue = {
         submittedBy: `${context.user.fullName} (${context.user.identifier || context.user.username})`
       };
       expenses.push(item);
-      return { result: item, snapshot: [...expenses] };
+      return { result: item, snapshot: [...expenses], activities };
     });
 
-    return formatExpense(newExpense, activities, snapshot, rateInfo.rates);
+    if (outcome.missingActivity) {
+      throw new Error(`404: Kegiatan riset dengan activityId ${input.activityId} tidak ditemukan.`);
+    }
+
+    return formatExpense(outcome.result, outcome.activities, outcome.snapshot, rateInfo.rates);
   },
 
   async deleteExpense({ id }, context) {
@@ -245,6 +317,10 @@ const rootValue = {
 };
 
 async function executeGraphQL(query, variables = null, contextValue = {}) {
+  const limitErr = validateQueryLimits(query);
+  if (limitErr) {
+    return { errors: [{ message: limitErr }] };
+  }
   return graphql({
     schema,
     source: query,
