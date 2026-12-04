@@ -3,6 +3,14 @@ const { kirimJSON, kirimError, bacaBody } = require('./httpHelpers');
 const { validasiActivityV2, validasiExpenseV2 } = require('./validators');
 const { getSecurity, getPublicApis } = require('./moduleLoader');
 
+function localTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 function buildCostObject(amount, currency, rates) {
   const conv = getPublicApis().konversiKeIDR(amount, currency, rates);
   return {
@@ -115,8 +123,8 @@ async function handleV2Router(req, res, pathname, method, query) {
             unit: body.unit || 'Fakultas Teknik Untad',
             leadResearcher: body.leadResearcher || (auth.user?.fullName || 'Peneliti FT Untad'),
             budgetLimitIDR: body.budgetLimitIDR,
-            startDate: body.startDate || new Date().toISOString().slice(0, 10),
-            endDate: body.endDate || new Date().toISOString().slice(0, 10),
+            startDate: body.startDate || localTodayIso(),
+            endDate: body.endDate || localTodayIso(),
             status: (body.status || 'PLANNED').toUpperCase(),
             description: body.description || ''
           };

@@ -214,7 +214,8 @@ async function handleCreateExpense(rl, session) {
   const amountRaw = await promptInput(rl, 'Nominal (amount)', '100000');
   const amount = Number(amountRaw);
   const currency = (await promptInput(rl, `Mata uang (${MATA_UANG_DIDUKUNG.join('/')})`, 'IDR')).toUpperCase();
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const date = await promptInput(rl, 'Tanggal (YYYY-MM-DD)', today);
   const notes = await promptInput(rl, 'Catatan (opsional)');
 
