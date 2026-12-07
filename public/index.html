@@ -455,14 +455,14 @@
                   <p class="card-sub">Token HMAC-SHA256 berlaku 2 jam di sesi browser</p>
                 </div>
               </div>
-              <form id="loginForm" class="stack-form">
+              <form id="loginForm" class="stack-form" autocomplete="off">
                 <label class="field-block">
                   <span>Username</span>
-                  <input id="loginUsername" name="username" type="text" placeholder="admin / mahasiswa" autocomplete="username" required>
+                  <input id="loginUsername" name="username" type="text" placeholder="admin / mahasiswa" autocomplete="off" required>
                 </label>
                 <label class="field-block">
                   <span>Password</span>
-                  <input id="loginPassword" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+                  <input id="loginPassword" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="new-password" required>
                 </label>
                 <div class="form-btn-row">
                   <button id="btnSubmitLogin" class="btn btn-indigo" type="submit">Login &amp; Simpan Token</button>
