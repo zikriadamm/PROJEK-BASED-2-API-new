@@ -36,6 +36,7 @@ describe('Issue #6 — Web Dashboard FT Untad (public/)', () => {
     assert.ok(html.includes('/public/style.css'));
     assert.ok(html.includes('/public/app.js'));
     assert.ok(html.includes('id="loginForm"'));
+    assert.ok(html.includes('id="loginUsername" name="username" type="text" placeholder="admin / mahasiswa" autocomplete="off"'));
     assert.ok(html.includes('id="btnRunGraphQL"'));
     assert.ok(html.includes('id="btnRunVersionAudit"'));
 
@@ -51,5 +52,7 @@ describe('Issue #6 — Web Dashboard FT Untad (public/)', () => {
     assert.ok(js.includes('/v2/auth/login'));
     assert.ok(js.includes('/v1/expenses'));
     assert.ok(js.includes('/graphql'));
+    assert.ok(js.includes('aria-label="Edit pengeluaran #'));
+    assert.ok(js.includes('aria-label="Hapus pengeluaran #'));
   });
 });

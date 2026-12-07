@@ -877,8 +877,8 @@
           <td>${escapeHtml(exp.submittedBy || '-')}</td>
           <td>
             <div class="row-actions">
-              <button class="btn btn-table-edit" type="button" data-edit-expense="${escapeHtml(exp.id)}">Edit</button>
-              ${hideDelete ? '' : `<button class="btn btn-danger" type="button" data-delete-expense="${escapeHtml(exp.id)}">Hapus</button>`}
+              <button class="btn btn-table-edit" type="button" data-edit-expense="${escapeHtml(exp.id)}" aria-label="Edit pengeluaran #${escapeHtml(exp.id)} ${escapeHtml(exp.title)}">Edit</button>
+              ${hideDelete ? '' : `<button class="btn btn-danger" type="button" data-delete-expense="${escapeHtml(exp.id)}" aria-label="Hapus pengeluaran #${escapeHtml(exp.id)} ${escapeHtml(exp.title)}">Hapus</button>`}
             </div>
           </td>
         </tr>
